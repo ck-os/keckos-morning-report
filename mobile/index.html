@@ -933,6 +933,18 @@ html.wir-open,html.wir-open body{overflow:hidden}
 .lb-launch-h{display:block;margin-top:2px;font:700 16px/1.25 'Playfair Display',Georgia,serif;color:#F2ECE6;text-wrap:balance}
 .lb-launch-cta{flex:0 0 auto;font:400 30px/1 Georgia,serif;color:#E08A3C}
 .lb-bar{border-bottom-color:#E08A3C;color:#E08A3C}
+/* The Closing Bell (2026-12-31): the Lunch Bell's card in the house gold instead of copper. */
+.mmr-cb-launch{border-color:#DCB24E;background:linear-gradient(135deg,rgba(220,178,78,.24),rgba(168,116,26,.10) 55%,rgba(30,27,27,.92));animation-name:cbGlow}
+@keyframes cbGlow{0%,100%{box-shadow:0 0 12px rgba(220,178,78,.22)}50%{box-shadow:0 0 0 3px rgba(220,178,78,.16),0 0 28px rgba(220,178,78,.45)}}
+.mmr-cb-launch:focus-visible{outline-color:#DCB24E}
+.mmr-cb-launch .lb-launch-k,.mmr-cb-launch .lb-launch-cta{color:#DCB24E}
+.mmr-cb .lb-banner{background:linear-gradient(135deg,rgba(220,178,78,.24),rgba(168,116,26,.10) 55%,rgba(30,27,27,.92)),#161313;border-bottom-color:#DCB24E}
+.mmr-cb .lb-banner-k,.mmr-cb .mmr-lb .mmr-wir-kicker,.mmr-cb .mmr-lb .mmr-wir-sub{color:#DCB24E}
+.mmr-cb .lb-z.on{border-color:#DCB24E;background:rgba(220,178,78,.16)}
+.mmr-cb .lb-cap-t{color:#DCB24E}
+.mmr-cb .lb-ov-cur{stroke:#DCB24E}
+.mmr-cb .lb-play{border-color:#DCB24E;background:rgba(220,178,78,.16)}
+.mmr-cb .lb-scrub{accent-color:#DCB24E}
 /* Card header (2026-10-29): a big copper banner -- fun bold title on the left,
    the bell ringing on the right -- so the card reads instantly as The Lunch Bell. */
 .lb-banner{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) 54px 16px 18px;background:linear-gradient(135deg,rgba(224,138,60,.24),rgba(199,122,44,.10) 55%,rgba(30,27,27,.92)),#161313;border-bottom:1.5px solid #E08A3C;box-shadow:0 4px 16px rgba(0,0,0,.35);overflow:hidden}
@@ -1385,6 +1397,13 @@ html.wir-open,html.wir-open body{overflow:hidden}
   <!-- The Lunch Bell (2026-10-27): hidden until today's midday pulse
        (lunch_bell.json, written by automation/generate_lunch_bell.py at noon
        ET) is published; the script at the bottom of the page fills it. -->
+  <!-- The Closing Bell (2026-12-31): the same idea at 4 PM ET for the full day
+       (closing_bell.json, automation/generate_closing_bell.py); gold, not copper. -->
+  <button class="mmr-lb-launch mmr-cb-launch" id="mmr-cb-open" type="button" hidden aria-controls="mmr-cb-card" aria-haspopup="dialog">
+    <span class="lb-bell-ic" aria-hidden="true">&#128276;</span>
+    <span class="lb-launch-txt"><span class="lb-launch-k">The Closing Bell &middot; <span id="mmr-cb-time">4:00 PM</span> ET</span><span class="lb-launch-h" id="mmr-cb-head"></span></span>
+    <span class="lb-launch-cta" aria-hidden="true">&rsaquo;</span>
+  </button>
   <button class="mmr-lb-launch" id="mmr-lb-open" type="button" hidden aria-controls="mmr-lb-card" aria-haspopup="dialog">
     <span class="lb-bell-ic" aria-hidden="true">&#128276;</span>
     <span class="lb-launch-txt"><span class="lb-launch-k">The Lunch Bell &middot; <span id="mmr-lb-time">Noon</span> ET</span><span class="lb-launch-h" id="mmr-lb-head"></span></span>
@@ -2787,6 +2806,16 @@ html.wir-open,html.wir-open body{overflow:hidden}
 })();
 </script>
 
+<div class="mmr-wir-overlay mmr-cb" id="mmr-cb-card" role="dialog" aria-modal="true" aria-label="The Closing Bell" aria-hidden="true">
+  <div class="mmr-wir-sheet">
+    <div class="lb-banner">
+      <div class="lb-banner-txt"><span class="lb-banner-k">KeckOS &middot; daily at the close</span><span class="lb-banner-t">The Closing Bell</span></div>
+      <span class="lb-banner-bell" aria-hidden="true">&#128276;</span>
+      <button class="lb-close" id="mmr-cb-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div id="mmr-cb-body"></div>
+  </div>
+</div>
 <div class="mmr-wir-overlay" id="mmr-lb-card" role="dialog" aria-modal="true" aria-label="The Lunch Bell" aria-hidden="true">
   <div class="mmr-wir-sheet">
     <div class="lb-banner">
@@ -3297,13 +3326,14 @@ html.wir-open,html.wir-open body{overflow:hidden}
 
 
 <script>
-/* The Lunch Bell (2026-10-27): from 12:00 PM ET, fetch today's lunch_bell.json;
+/* The Lunch Bell (2026-10-27) and The Closing Bell (2026-12-31), one function called once per bell:
+   from the bell's hour (noon / 4 PM ET), fetch today's lunch_bell.json / closing_bell.json;
    the first time the page is opened after it's published, pop the card open
    automatically (once per day, remembered in localStorage); afterwards the
    launcher button on the Morning tab reopens it. Re-checks when the app comes
    back to the foreground and every 3 minutes while open. */
-(function(){
-  var o = document.getElementById('mmr-lb-card'), b = document.getElementById('mmr-lb-open'), c = document.getElementById('mmr-lb-close'), body = document.getElementById('mmr-lb-body');
+function keckBell(cfg){
+  var o = document.getElementById(cfg.card), b = document.getElementById(cfg.open), c = document.getElementById(cfg.close), body = document.getElementById(cfg.body);
   if (!o || !b || !body || !window.fetch) return;
   var loaded = null;
   function etNow(){
@@ -3481,21 +3511,21 @@ html.wir-open,html.wir-open body{overflow:hidden}
   function lbInit(){ lbPlayers = []; Array.prototype.forEach.call(body.querySelectorAll('.lb-ov[data-ov]'), function(w){ var p = lbOv(w); if (p) lbPlayers.push(p); }); }
   function check(){
     var t = etNow();
-    if (t.mins < 12 * 60) return;
-    fetch('lunch_bell.json?_r=' + Date.now(), { cache: 'no-store' })
+    if (t.mins < cfg.from) return;
+    fetch(cfg.file + '?_r=' + Date.now(), { cache: 'no-store' })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){
         if (!d || d.date !== t.date || !d.html) return;
         if (loaded !== d.generated_at) {
           body.innerHTML = d.html;
           lbInit();
-          document.getElementById('mmr-lb-head').textContent = d.headline || '';
-          document.getElementById('mmr-lb-time').textContent = d.time_et || 'Noon';
+          document.getElementById(cfg.head).textContent = d.headline || '';
+          document.getElementById(cfg.time).textContent = d.time_et || cfg.timeLabel;
           b.hidden = false; loaded = d.generated_at;
         }
-        var key = 'keckos-lb-seen-' + (d.generated_at || d.date), seen = false;
+        var key = cfg.seen + (d.generated_at || d.date), seen = false;
         try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
-        if (!seen && !document.querySelector('.mmr-wir-overlay.is-open')) {
+        if (!seen && t.mins < (cfg.popUntil || 1440) && !document.querySelector('.mmr-wir-overlay.is-open')) {
           open();
           try { localStorage.setItem(key, '1'); } catch (e) {}
         }
@@ -3506,7 +3536,13 @@ html.wir-open,html.wir-open body{overflow:hidden}
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
   window.addEventListener('pageshow', check);
   setInterval(check, 3 * 60 * 1000);
-})();
+}
+// The Lunch Bell (noon) and, from 2026-12-31, The Closing Bell (4 PM; same card, the full day).
+// The Lunch Bell stops popping up on its own once the Closing Bell is due, so the two never stack.
+keckBell({ card: 'mmr-lb-card', open: 'mmr-lb-open', close: 'mmr-lb-close', body: 'mmr-lb-body', head: 'mmr-lb-head', time: 'mmr-lb-time',
+           timeLabel: 'Noon', file: 'lunch_bell.json', from: 12 * 60, popUntil: 16 * 60, seen: 'keckos-lb-seen-' });
+keckBell({ card: 'mmr-cb-card', open: 'mmr-cb-open', close: 'mmr-cb-close', body: 'mmr-cb-body', head: 'mmr-cb-head', time: 'mmr-cb-time',
+           timeLabel: '4:00 PM', file: 'closing_bell.json', from: 16 * 60, seen: 'keckos-cb-seen-' });
 </script>
 <script>
 /* Macro tab visuals (2026-12-28) -- tools/macro_pulse.js */
