@@ -3521,7 +3521,11 @@ function keckBell(cfg){
           lbInit();
           document.getElementById(cfg.head).textContent = d.headline || '';
           document.getElementById(cfg.time).textContent = d.time_et || cfg.timeLabel;
-          b.hidden = false; loaded = d.generated_at;
+          // One bell on screen at a time (2026-12-31, user: "only show the closing bell... keep the lunch
+          // bell for the 12 run"): the Closing Bell replaces the Lunch Bell's banner once it's out.
+          var yieldTo = cfg.yieldTo && document.getElementById(cfg.yieldTo);
+          b.hidden = !!(yieldTo && !yieldTo.hidden); loaded = d.generated_at;
+          var rep = cfg.replaces && document.getElementById(cfg.replaces); if (rep) rep.hidden = true;
         }
         var key = cfg.seen + (d.generated_at || d.date), seen = false;
         try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
@@ -3538,11 +3542,11 @@ function keckBell(cfg){
   setInterval(check, 3 * 60 * 1000);
 }
 // The Lunch Bell (noon) and, from 2026-12-31, The Closing Bell (4 PM; same card, the full day).
-// The Lunch Bell stops popping up on its own once the Closing Bell is due, so the two never stack.
+// From 4 PM the Lunch Bell stops popping up, and once the Closing Bell is out its banner replaces the Lunch Bell's.
 keckBell({ card: 'mmr-lb-card', open: 'mmr-lb-open', close: 'mmr-lb-close', body: 'mmr-lb-body', head: 'mmr-lb-head', time: 'mmr-lb-time',
-           timeLabel: 'Noon', file: 'lunch_bell.json', from: 12 * 60, popUntil: 16 * 60, seen: 'keckos-lb-seen-' });
+           timeLabel: 'Noon', file: 'lunch_bell.json', from: 12 * 60, popUntil: 16 * 60, yieldTo: 'mmr-cb-open', seen: 'keckos-lb-seen-' });
 keckBell({ card: 'mmr-cb-card', open: 'mmr-cb-open', close: 'mmr-cb-close', body: 'mmr-cb-body', head: 'mmr-cb-head', time: 'mmr-cb-time',
-           timeLabel: '4:00 PM', file: 'closing_bell.json', from: 16 * 60, seen: 'keckos-cb-seen-' });
+           timeLabel: '4:00 PM', file: 'closing_bell.json', from: 16 * 60, replaces: 'mmr-lb-open', seen: 'keckos-cb-seen-' });
 </script>
 <script>
 /* Macro tab visuals (2026-12-28) -- tools/macro_pulse.js */
